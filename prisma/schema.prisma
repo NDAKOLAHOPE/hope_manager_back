@@ -11,127 +11,126 @@ model Role {
   id          String   @id @default(cuid())
   name        String   @unique
   description String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
   users       User[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 }
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
+  id            String         @id @default(cuid())
+  email         String         @unique
   fullName      String
   passwordHash  String
   roleId        String
-  role          Role      @relation(fields: [roleId], references: [id])
   refreshToken  String?
-  isActive      Boolean   @default(true)
-  deletedAt     DateTime?
+  isActive      Boolean        @default(true)
+  deletedAt     DateTime?      @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
   auditLogs     AuditLog[]
   notifications Notification[]
   payments      Payment[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  role          Role           @relation(fields: [roleId], references: [id], map: "fk_user_role")
 
-  @@index([roleId])
-  @@index([deletedAt])
+  @@index([deletedAt], map: "ix_user_deletedAt")
+  @@index([roleId], map: "ix_user_roleId")
 }
 
 model Student {
-  id            String       @id @default(cuid())
-  code          String       @unique
-  firstName     String
-  lastName      String
-  dateOfBirth   DateTime?
-  deletedAt     DateTime?
-  enrollments   Enrollment[]
-  payments      Payment[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id          String       @id @default(cuid())
+  code        String       @unique
+  firstName   String
+  lastName    String
+  dateOfBirth DateTime?    @db.Timestamptz(6)
+  deletedAt   DateTime?    @db.Timestamptz(6)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+  enrollments Enrollment[]
+  payments    Payment[]
 
-  @@index([lastName])
-  @@index([deletedAt])
+  @@index([deletedAt], map: "ix_student_deletedAt")
+  @@index([lastName], map: "ix_student_lastName")
 }
 
 model Enrollment {
-  id           String    @id @default(cuid())
-  studentId    String
-  student      Student   @relation(fields: [studentId], references: [id])
-  schoolYear   String
-  className    String
-  status       String
-  feeCents     Int
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id         String    @id @default(cuid())
+  studentId  String
+  schoolYear String
+  className  String
+  status     String
+  feeCents   Int
+  deletedAt  DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  student    Student   @relation(fields: [studentId], references: [id], map: "fk_enrollment_student")
 
-  @@index([studentId])
-  @@index([schoolYear])
-  @@index([deletedAt])
+  @@index([deletedAt], map: "ix_enrollment_deletedAt")
+  @@index([schoolYear], map: "ix_enrollment_schoolYear")
+  @@index([studentId], map: "ix_enrollment_studentId")
 }
 
 model Payment {
-  id                 String    @id @default(cuid())
-  studentId          String
-  student            Student   @relation(fields: [studentId], references: [id])
-  recordedByUserId   String
-  recordedByUser     User      @relation(fields: [recordedByUserId], references: [id])
-  amountCents        Int
-  method             String
-  status             String
-  externalReference  String?
-  deletedAt          DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-  treasuryEntries    TreasuryEntry[]
+  id                String          @id @default(cuid())
+  studentId         String
+  recordedByUserId  String
+  amountCents       Int
+  method            String
+  status            String
+  externalReference String?
+  deletedAt         DateTime?       @db.Timestamptz(6)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  recordedByUser    User            @relation(fields: [recordedByUserId], references: [id], map: "fk_payment_recorded_by_user")
+  student           Student         @relation(fields: [studentId], references: [id], map: "fk_payment_student")
+  treasuryEntries   TreasuryEntry[]
 
-  @@index([studentId])
-  @@index([recordedByUserId])
-  @@index([createdAt])
-  @@index([deletedAt])
+  @@index([createdAt], map: "ix_payment_createdAt")
+  @@index([deletedAt], map: "ix_payment_deletedAt")
+  @@index([recordedByUserId], map: "ix_payment_recordedByUserId")
+  @@index([studentId], map: "ix_payment_studentId")
 }
 
 model TreasuryEntry {
-  id           String    @id @default(cuid())
-  paymentId    String?
-  payment      Payment?  @relation(fields: [paymentId], references: [id])
-  direction    String
-  category     String
-  amountCents  Int
-  description  String?
-  occurredAt   DateTime
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id          String                  @id @default(cuid())
+  paymentId   String?
+  direction   String
+  category    String
+  amountCents Int
+  description String?
+  occurredAt  DateTime                @db.Timestamptz(6)
+  deletedAt   DateTime?               @db.Timestamptz(6)
+  createdAt   DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime                @default(now()) @updatedAt @db.Timestamptz(6)
+  payment     Payment?                @relation(fields: [paymentId], references: [id], map: "fk_treasury_entry_payment")
 
-  @@index([paymentId])
-  @@index([direction, occurredAt])
-  @@index([deletedAt])
+  @@index([deletedAt], map: "ix_treasury_entry_deletedAt")
+  @@index([direction, occurredAt], map: "ix_treasury_entry_direction_occurredAt")
+  @@index([paymentId], map: "ix_treasury_entry_paymentId")
 }
 
 model AuditLog {
-  id          String   @id @default(cuid())
-  userId      String?
-  user        User?    @relation(fields: [userId], references: [id])
-  action      String
-  module      String
-  entityId    String?
-  payload     Json?
-  ipAddress   String?
-  createdAt   DateTime @default(now())
+  id        String               @id @default(cuid())
+  userId    String?
+  action    String
+  module    String
+  entityId  String?
+  payload   Json?
+  ipAddress String?
+  createdAt DateTime             @default(now()) @db.Timestamptz(6)
+  user      User?                @relation(fields: [userId], references: [id], map: "fk_audit_log_user")
 
-  @@index([module, createdAt])
-  @@index([userId])
+  @@index([module, createdAt], map: "ix_audit_module_createdAt")
+  @@index([userId], map: "ix_audit_userId")
 }
 
 model Notification {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  title       String
-  message     String
-  readAt      DateTime?
-  createdAt   DateTime @default(now())
+  id        String              @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  readAt    DateTime?           @db.Timestamptz(6)
+  createdAt DateTime            @default(now()) @db.Timestamptz(6)
+  user      User                @relation(fields: [userId], references: [id], map: "fk_notification_user")
 
-  @@index([userId, readAt])
+  @@index([userId, readAt], map: "ix_notification_userId_readAt")
 }
-

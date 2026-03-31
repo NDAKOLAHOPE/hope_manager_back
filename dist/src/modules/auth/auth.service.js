@@ -65,6 +65,37 @@ let AuthService = class AuthService {
         const valid = await bcrypt.compare(dto.password, user.passwordHash);
         if (!valid)
             throw new common_1.UnauthorizedException('Invalid credentials');
+        return this.issueTokens(user);
+    }
+    async register(dto) {
+        const existing = await this.prisma.user.findUnique({
+            where: { email: dto.email },
+        });
+        if (existing) {
+            throw new common_1.ConflictException('Email already in use');
+        }
+        const passwordHash = await bcrypt.hash(dto.password, 10);
+        const roleName = dto.roleName ?? 'user';
+        let role = await this.prisma.role.findUnique({
+            where: { name: roleName },
+        });
+        if (!role) {
+            role = await this.prisma.role.create({
+                data: { name: roleName },
+            });
+        }
+        const user = await this.prisma.user.create({
+            data: {
+                email: dto.email,
+                fullName: dto.fullName,
+                passwordHash,
+                roleId: role.id,
+            },
+            include: { role: true },
+        });
+        return this.issueTokens(user);
+    }
+    async issueTokens(user) {
         const payload = { sub: user.id, role: user.role.name, email: user.email };
         const accessToken = await this.jwt.signAsync(payload, {
             secret: process.env.JWT_ACCESS_SECRET,
